@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hamm Pattern Maker</title>
+<style>
+:root {
+  --bg-deep:       #0d0a05;
+  --bg-main:       #181006;
+  --bg-card:       #201508;
+  --bg-input:      #1a1108;
+  --bg-raised:     #2a1c0c;
+  --border:        #3a2a14;
+  --border-mid:    #5a4025;
+  --border-light:  #7a5a35;
+  --accent:        #c4852a;
+  --accent-muted:  #8b5e2a;
+  --accent-bright: #e8a84a;
+  --text:          #e8d5b0;
+  --text-dim:      #9a7850;
+  --text-muted:    #5a4030;
+  --danger:        #c04828;
+  --success:       #5a8035;
+  --fold-col:      #4a7ab5;
+  --stitch-col:    #c4852a;
+  --grain-col:     #7a5a35;
+  --cut-col:       #d8c5a0;
+  --seam-col:      #5a7a50;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  background: var(--bg-deep);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* ── Header ── */
+header {
+  background: var(--bg-main);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+.header-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 18px 0;
+  border-right: 1px solid var(--border);
+  padding-right: 28px;
+  margin-right: 24px;
+}
+header h1 {
+  font-size: 20px;
+  font-weight: normal;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+header .tagline {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.api-key-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  padding: 0;
+}
+.api-key-strip label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.api-key-strip input {
+  width: 300px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.api-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.api-dot.ok  { background: var(--success); }
+.api-dot.err { background: var(--danger); }
+
+/* ── Layout ── */
+.app {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .app { grid-template-columns: 1fr; }
+}
+
+/* ── Panels / cards ── */
+.panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.panel + .panel { margin-top: 18px; }
+.panel-head {
+  padding: 10px 16px;
+  background: var(--bg-main);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--accent-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+.panel-head .toggle-arrow { transition: transform 0.2s; font-style: normal; }
+.panel-head.collapsed .toggle-arrow { transform: rotate(-90deg); }
+.panel-body { padding: 16px; }
+.panel-body.hidden { display: none; }
+
+/* ── Form ── */
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field > label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+}
+.field .hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-style: italic;
+}
+input[type="text"],
+input[type="password"],
+input[type="number"],
+textarea,
+select {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text);
+  padding: 8px 11px;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent-muted); }
+textarea { resize: vertical; min-height: 90px; }
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  margin-top: 4px;
+}
+.range-row { display: flex; align-items: center; gap: 10px; }
+.range-row input[type="number"] { width: 70px; flex-shrink: 0; }
+
+/* ── Tags ── */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tag {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-mid);
+  border-radius: 20px;
+  padding: 3px 11px;
+  font-size: 12px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.tag:hover { border-color: var(--border-light); color: var(--text); }
+.tag.on { background: var(--accent-muted); border-color: var(--accent); color: var(--text); }
+.tag-add-row { display: flex; gap: 6px; margin-top: 8px; }
+.tag-add-row input { flex: 1; padding: 5px 8px; font-size: 12px; }
+
+/* ── Buttons ── */
+button { cursor: pointer; font-family: inherit; border: none; border-radius: 2px; transition: all 0.15s; }
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg-deep);
+  padding: 11px 24px;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.btn-primary:hover { background: var(--accent-bright); }
+.btn-primary:disabled { background: var(--accent-muted); opacity: 0.5; cursor: not-allowed; }
+.btn-sm {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-mid);
+  color: var(--text-dim);
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.btn-sm:hover { border-color: var(--border-light); color: var(--text); }
+
+/* ── File drop ── */
+.file-drop {
+  border: 2px dashed var(--border-mid);
+  border-radius: 3px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  color: var(--text-dim);
+  font-size: 13px;
+  position: relative;
+}
+.file-drop input[type="file"] {
+  position: absolute; inset: 0;
+  opacity: 0; width: 100%; height: 100%;
+  cursor: pointer;
+}
+.file-drop:hover, .file-drop.drag { border-color: var(--accent-muted); color: var(--text); }
+.file-drop.has-file { border-style: solid; border-color: var(--success); }
+.file-drop .drop-icon { font-size: 28px; margin-bottom: 8px; }
+.file-preview-wrap { display: none; align-items: center; gap: 12px; }
+.file-drop.has-file .drop-placeholder { display: none; }
+.file-drop.has-file .file-preview-wrap { display: flex; }
+.file-preview-wrap img { width: 60px; height: 60px; object-fit: cover; border-radius: 2px; border: 1px solid var(--border-mid); }
+.file-preview-wrap .fp-info { text-align: left; }
+.file-preview-wrap .fp-name { font-size: 13px; color: var(--text); }
+.file-preview-wrap .fp-clear { font-size: 11px; color: var(--danger); cursor: pointer; text-decoration: underline; }
+
+.scale-notice {
+  background: var(--bg-raised);
+  border-left: 3px solid var(--accent);
+  padding: 9px 13px;
+  font-size: 12px;
+  color: var(--text-dim);
+  border-radius: 0 2px 2px 0;
+  margin-top: 10px;
+  display: none;
+  line-height: 1.5;
+}
+.scale-notice.show { display: block; }
+
+/* ── Generate button row ── */
+.gen-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+.gen-row .btn-primary { flex-shrink: 0; }
+
+/* ── Loading ── */
+.loading-state {
+  display: none;
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-dim);
+}
+.loading-state.show { display: block; }
+.spinner {
+  width: 34px; height: 34px;
+  border: 2px solid var(--border-mid);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  margin: 0 auto 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-state p { font-size: 13px; font-style: italic; }
+
+/* ── Error ── */
+.error-box {
+  display: none;
+  background: rgba(192,72,40,0.08);
+  border: 1px solid var(--danger);
+  border-radius: 3px;
+  padding: 13px 16px;
+  color: #e07050;
+  font-size: 13px;
+  margin-top: 16px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.error-box.show { display: block; }
+
+/* ── Output area ── */
+.output { margin-top: 0; }
+
+.overview-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+}
+.overview-card h2 {
+  font-size: 21px;
+  font-weight: normal;
+  color: var(--accent-bright);
+  margin-bottom: 6px;
+}
+.overview-card .ov-desc {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+  font-style: italic;
+}
+.meta-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px 16px;
+  margin-bottom: 14px;
+}
+.meta-item label {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.meta-item .val {
+  font-size: 14px;
+  color: var(--text);
+}
+.cut-order-row { margin-top: 10px; }
+.cut-order-row label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 7px;
+  display: block;
+}
+.cut-steps { display: flex; flex-wrap: wrap; gap: 6px 0; list-style: none; }
+.cut-steps li {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.cut-steps li::before {
+  content: attr(data-n);
+  background: var(--accent-muted);
+  color: var(--bg-deep);
+  min-width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: bold;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+.cut-steps li:not(:last-child)::after {
+  content: '→';
+  margin: 0 8px;
+  color: var(--text-muted);
+}
+
+.output-notes {
+  background: var(--bg-raised);
+  border-left: 3px solid var(--accent-muted);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-dim);
+  border-radius: 0 2px 2px 0;
+  margin-top: 14px;
+  font-style: italic;
+  line-height: 1.55;
+}
+
+/* ── Piece cards ── */
+.pieces-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.pieces-header h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--text-muted);
+  font-weight: normal;
+}
+
+.pieces-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+.piece-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.piece-card-head {
+  padding: 9px 14px;
+  background: var(--bg-main);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.piece-card-head h4 { font-size: 14px; font-weight: normal; color: var(--accent); }
+.qty-badge {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-mid);
+  border-radius: 20px;
+  padding: 2px 9px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.piece-preview {
+  background: var(--bg-deep);
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 110px;
+}
+.piece-preview svg {
+  max-width: 100%;
+  max-height: 190px;
+  height: auto;
+}
+.piece-body {
+  padding: 12px 14px;
+  flex: 1;
+}
+.piece-dims { font-size: 13px; color: var(--text-dim); margin-bottom: 4px; }
+.piece-grain { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.piece-note { font-size: 12px; color: var(--text-muted); font-style: italic; line-height: 1.45; }
+.piece-actions {
+  padding: 9px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 7px;
+}
+
+/* ── SVG Legend ── */
+.svg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 10px 14px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  margin-bottom: 18px;
+  font-size: 12px;
+}
+.legend-item { display: flex; align-items: center; gap: 7px; color: var(--text-dim); }
+.leg-line {
+  display: inline-block;
+  height: 2px;
+  width: 26px;
+  border-radius: 1px;
+}
+.leg-dashed {
+  height: 0;
+  width: 26px;
+  border-top: 2px dashed;
+}
+.leg-dashdot {
+  height: 0;
+  width: 26px;
+  border-top: 2px dashed;
+}
+
+/* ── Sheet download bar ── */
+.sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* ── Divider ── */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 20px 0;
+}
+
+/* ── Responsive sidebar collapse ── */
+.sidebar-sticky { position: sticky; top: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <h1>Hamm Pattern Maker</h1>
+    <span class="tagline">leatherwork pattern generator</span>
+  </div>
+  <div class="api-key-strip">
+    <label for="apiKeyInput">Anthropic API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off">
+    <div class="api-dot" id="apiDot" title="No key set"></div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar-sticky">
+
+    <div class="panel" id="prefsPanel">
+      <div class="panel-head" id="prefsPanelHead">
+        Preferences <span class="toggle-arrow">▾</span>
+      </div>
+      <div class="panel-body" id="prefsPanelBody">
+
+        <div class="field">
+          <label>Leather weights you use</label>
+          <div class="tags" id="weightTags"></div>
+          <div class="tag-add-row">
+            <input type="text" id="newWeightInput" placeholder="e.g. 6-7oz">
+            <button class="btn-sm" onclick="addWeightTag()">Add</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Default seam allowance</label>
+          <div class="range-row">
+            <input type="range" id="seamRange" min="2" max="15" step="0.5" value="5">
+            <input type="number" id="seamNum" min="2" max="15" step="0.5" value="5" style="width:70px">
+            <span style="font-size:12px;color:var(--text-muted)">mm</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Stitch chisel spacing</label>
+          <div class="range-row">
+            <input type="range" id="chiselRange" min="2" max="6" step="0.25" value="3.5">
+            <input type="number" id="chiselNum" min="2" max="6" step="0.25" value="3.5" style="width:70px">
+            <span style="font-size:12px;color:var(--text-muted)">mm</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Edge beveler size</label>
+          <div class="tags" id="bevelerTags"></div>
+        </div>
+
+        <div class="field">
+          <label>Notes / context for Claude</label>
+          <textarea id="prefNotes" rows="3" placeholder="e.g. I prefer saddle stitch, I use Tandy tools, I work exclusively with veg-tan…"></textarea>
+          <p class="hint">Injected into every API call.</p>
+        </div>
+
+        <button class="btn-sm" onclick="savePrefs()" style="margin-top:4px">Save Preferences</button>
+        <span id="prefSaveMsg" style="font-size:12px;color:var(--success);margin-left:8px;display:none">Saved ✓</span>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="panel" style="margin-top:18px">
+      <div class="panel-head">SVG Pattern Legend</div>
+      <div class="panel-body" style="padding:12px 14px">
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
+          <div class="legend-item"><span class="leg-line" style="background:var(--cut-col)"></span> Cut line</div>
+          <div class="legend-item"><span class="leg-dashed" style="border-color:var(--seam-col)"></span> Seam allowance</div>
+          <div class="legend-item"><span class="leg-dashed" style="border-color:var(--stitch-col)"></span> Stitch line</div>
+          <div class="legend-item"><span class="leg-dashed" style="border-color:var(--fold-col)"></span> Fold line</div>
+          <div class="legend-item"><span class="leg-line" style="background:var(--grain-col)"></span> Grain direction</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── Main ── -->
+  <main>
+
+    <div class="panel">
+      <div class="panel-head">New Pattern</div>
+      <div class="panel-body">
+
+        <div class="field">
+          <label for="descInput">Describe the item</label>
+          <textarea id="descInput" rows="4" placeholder="e.g. A simple bifold wallet with two card pockets on each side and a full-length bill compartment. I want it minimalist — no coin pocket. Should feel slim when full."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="dimsInput">Rough target dimensions</label>
+          <input type="text" id="dimsInput" placeholder="e.g. finished size about 90mm × 110mm, slim — under 12mm thick">
+          <p class="hint">Approximate is fine. Claude will adjust based on the item's requirements.</p>
+        </div>
+
+        <div class="field">
+          <label>Reference photo <span style="text-transform:none;letter-spacing:0;font-size:11px;color:var(--text-muted)">(optional)</span></label>
+          <div class="file-drop" id="fileDrop">
+            <input type="file" id="fileInput" accept="image/*">
+            <div class="drop-placeholder">
+              <div class="drop-icon">📷</div>
+              <div>Drop a reference photo here, or click to browse</div>
+              <div style="font-size:11px;margin-top:4px;color:var(--text-muted)">JPG, PNG, WEBP, HEIC</div>
+            </div>
+            <div class="file-preview-wrap">
+              <img id="fileThumb" src="" alt="">
+              <div class="fp-info">
+                <div class="fp-name" id="fileName"></div>
+                <div class="fp-clear" onclick="clearFile(event)">Remove photo ✕</div>
+              </div>
+            </div>
+          </div>
+          <div class="scale-notice" id="scaleNotice">
+            <strong>Tip:</strong> For accurate measurements, include a scale reference in the photo — a ruler, standard credit card (85.6 × 54mm), or a coin. Claude will use this to reason about proportions and generate more accurate dimensions.
+          </div>
+        </div>
+
+        <div class="gen-row">
+          <button class="btn-primary" id="generateBtn" onclick="generate()">Generate Pattern</button>
+          <span id="genStatus" style="font-size:12px;color:var(--text-muted)"></span>
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" id="loadingState">
+      <div class="spinner"></div>
+      <p id="loadingMsg">Sending to Claude…</p>
+    </div>
+
+    <!-- Output -->
+    <div class="output" id="outputArea" style="display:none">
+
+      <div class="overview-card" id="overviewCard"></div>
+
+      <div class="pieces-header">
+        <h3 id="piecesTitle">Pattern Pieces</h3>
+        <div class="sheet-bar">
+          <button class="btn-sm" id="downloadSheetBtn" onclick="downloadFullSheet()">↓ Download Full Pattern Sheet</button>
+        </div>
+      </div>
+
+      <div class="pieces-grid" id="piecesGrid"></div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────
+const PREFS_KEY = 'hamm_prefs_v2';
+let prefs = loadPrefs();
+let uploadedFile = null;
+let lastPattern = null;
+
+const WEIGHT_OPTIONS = ['2-3oz','4-5oz','6-7oz','8-9oz','10-12oz'];
+const BEVELER_OPTIONS = ['#1','#2','#3','#4'];
+
+// ─────────────────────────────────────────────────────────
+// Preferences
+// ─────────────────────────────────────────────────────────
+function defaultPrefs() {
+  return {
+    apiKey: '',
+    leatherWeights: ['4-5oz','6-7oz'],
+    seamAllowance: 5,
+    chiselSpacing: 3.5,
+    bevelerSize: '#2',
+    prefNotes: '',
+  };
+}
+
+function loadPrefs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+    return Object.assign(defaultPrefs(), saved || {});
+  } catch { return defaultPrefs(); }
+}
+
+function savePrefs() {
+  prefs.apiKey       = document.getElementById('apiKeyInput').value.trim();
+  prefs.seamAllowance = parseFloat(document.getElementById('seamNum').value) || 5;
+  prefs.chiselSpacing = parseFloat(document.getElementById('chiselNum').value) || 3.5;
+  prefs.prefNotes     = document.getElementById('prefNotes').value.trim();
+  localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  updateApiDot();
+  const msg = document.getElementById('prefSaveMsg');
+  msg.style.display = 'inline';
+  setTimeout(() => { msg.style.display = 'none'; }, 2000);
+}
+
+function initPrefsUI() {
+  document.getElementById('apiKeyInput').value = prefs.apiKey || '';
+  document.getElementById('seamNum').value = prefs.seamAllowance;
+  document.getElementById('seamRange').value = prefs.seamAllowance;
+  document.getElementById('chiselNum').value = prefs.chiselSpacing;
+  document.getElementById('chiselRange').value = prefs.chiselSpacing;
+  document.getElementById('prefNotes').value = prefs.prefNotes || '';
+  updateApiDot();
+
+  // Weight tags
+  const wc = document.getElementById('weightTags');
+  wc.innerHTML = '';
+  WEIGHT_OPTIONS.forEach(w => {
+    const t = makeTag(w, prefs.leatherWeights.includes(w), () => toggleWeight(w, t));
+    wc.appendChild(t);
+  });
+
+  // Beveler tags
+  const bc = document.getElementById('bevelerTags');
+  bc.innerHTML = '';
+  BEVELER_OPTIONS.forEach(b => {
+    const t = makeTag(b, prefs.bevelerSize === b, () => {
+      prefs.bevelerSize = b;
+      document.querySelectorAll('#bevelerTags .tag').forEach(x => x.classList.remove('on'));
+      t.classList.add('on');
+    });
+    bc.appendChild(t);
+  });
+
+  // Range syncing
+  syncRange('seamRange','seamNum');
+  syncRange('chiselRange','chiselNum');
+
+  // Panel toggle
+  document.getElementById('prefsPanelHead').addEventListener('click', () => {
+    const body = document.getElementById('prefsPanelBody');
+    const head = document.getElementById('prefsPanelHead');
+    body.classList.toggle('hidden');
+    head.classList.toggle('collapsed');
+  });
+
+  // API key live update
+  document.getElementById('apiKeyInput').addEventListener('input', () => {
+    prefs.apiKey = document.getElementById('apiKeyInput').value.trim();
+    updateApiDot();
+  });
+}
+
+function makeTag(label, active, onClick) {
+  const el = document.createElement('span');
+  el.className = 'tag' + (active ? ' on' : '');
+  el.textContent = label;
+  el.addEventListener('click', onClick);
+  return el;
+}
+
+function toggleWeight(w, el) {
+  if (prefs.leatherWeights.includes(w)) {
+    prefs.leatherWeights = prefs.leatherWeights.filter(x => x !== w);
+    el.classList.remove('on');
+  } else {
+    prefs.leatherWeights.push(w);
+    el.classList.add('on');
+  }
+}
+
+function addWeightTag() {
+  const inp = document.getElementById('newWeightInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!prefs.leatherWeights.includes(val)) prefs.leatherWeights.push(val);
+  inp.value = '';
+  const wc = document.getElementById('weightTags');
+  const t = makeTag(val, true, () => toggleWeight(val, t));
+  wc.appendChild(t);
+}
+
+function syncRange(rangeId, numId) {
+  const r = document.getElementById(rangeId);
+  const n = document.getElementById(numId);
+  r.addEventListener('input', () => { n.value = r.value; });
+  n.addEventListener('input', () => { r.value = n.value; });
+}
+
+function updateApiDot() {
+  const dot = document.getElementById('apiDot');
+  const key = (prefs.apiKey || document.getElementById('apiKeyInput').value || '').trim();
+  dot.className = 'api-dot' + (key.startsWith('sk-ant-') ? ' ok' : key ? ' err' : '');
+  dot.title = key ? (key.startsWith('sk-ant-') ? 'API key set' : 'Key format looks wrong') : 'No key set';
+}
+
+// ─────────────────────────────────────────────────────────
+// File upload
+// ─────────────────────────────────────────────────────────
+function initFileUpload() {
+  const drop = document.getElementById('fileDrop');
+  const inp  = document.getElementById('fileInput');
+
+  inp.addEventListener('change', () => { if (inp.files[0]) setFile(inp.files[0]); });
+
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault(); drop.classList.remove('drag');
+    if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+  });
+}
+
+function setFile(file) {
+  uploadedFile = file;
+  const drop = document.getElementById('fileDrop');
+  drop.classList.add('has-file');
+  document.getElementById('fileName').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => { document.getElementById('fileThumb').src = e.target.result; };
+  reader.readAsDataURL(file);
+  document.getElementById('scaleNotice').classList.add('show');
+}
+
+function clearFile(e) {
+  e.stopPropagation();
+  uploadedFile = null;
+  document.getElementById('fileDrop').classList.remove('has-file');
+  document.getElementById('fileInput').value = '';
+  document.getElementById('fileThumb').src = '';
+  document.getElementById('scaleNotice').classList.remove('show');
+}
+
+// ─────────────────────────────────────────────────────────
+// API call
+// ─────────────────────────────────────────────────────────
+async function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = e => {
+      const b64 = e.target.result.split(',')[1];
+      resolve(b64);
+    };
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+function buildSystemPrompt() {
+  return `You are an expert leatherworker and pattern drafter with decades of experience in traditional leather craft. You create precise, professional patterns for hand-crafted leather goods.
+
+Your patterns are used directly on the bench — accuracy matters. All measurements are in millimeters. Every piece you generate will be rendered as a downloadable SVG at actual scale, so dimensions must be realistic and consistent.
+
+Pattern philosophy:
+- Dimensions given are FINISHED/outer cut dimensions (seam allowance is included in the piece size unless explicitly noted otherwise)
+- Stitch lines sit inward from the cut edge by the seam allowance distance
+- Grain direction matters: specify it for every piece
+- Sequence matters: note cut order and any assembly dependencies`;
+}
+
+function buildUserMessage(desc, dims, hasImage) {
+  const weights = prefs.leatherWeights.length ? prefs.leatherWeights.join(', ') : 'not specified';
+  const notes = prefs.prefNotes ? `\nCrafter's notes: ${prefs.prefNotes}` : '';
+  const imgNote = hasImage
+    ? `\nA reference photo is attached. Analyze it carefully. If a scale reference object is visible (ruler, credit card ≈85.6×54mm, coin), use it to calibrate dimensions. Otherwise note that measurements are estimated from proportions.`
+    : '';
+
+  return `CRAFTER PREFERENCES (always apply these):
+- Leather weights on hand: ${weights}
+- Preferred seam allowance: ${prefs.seamAllowance}mm
+- Stitch chisel spacing: ${prefs.chiselSpacing}mm
+- Edge beveler size: ${prefs.bevelerSize || '#2'}${notes}
+
+ITEM REQUEST:
+${desc}
+
+TARGET DIMENSIONS:
+${dims || 'Use standard dimensions appropriate for this item type.'}${imgNote}
+
+Generate a complete, bench-ready leatherwork pattern. Return ONLY a single valid JSON object — no markdown, no explanation, no code fences. Use this exact schema:
+
+{
+  "item_name": "string",
+  "overview": "string (1–2 sentence description)",
+  "leather_weight_recommendation": "string (e.g. '3-4oz veg-tan')",
+  "seam_allowance_mm": number,
+  "stitch_spacing_mm": number,
+  "thread_recommendation": "string",
+  "cut_order": ["piece name", ...],
+  "general_notes": "string",
+  "pieces": [
+    {
+      "id": "p1",
+      "name": "string",
+      "quantity": 1,
+      "shape": "rectangle",
+      "width_mm": 200,
+      "height_mm": 100,
+      "points": null,
+      "corner_radius_mm": 0,
+      "grain_direction": "horizontal",
+      "fold_lines": [
+        { "axis": "vertical", "position_mm": 100, "label": "center fold" }
+      ],
+      "stitch_lines": [
+        { "type": "perimeter", "offset_mm": 5, "label": "saddle stitch border" },
+        { "type": "horizontal", "y_mm": 40, "label": "pocket top edge" },
+        { "type": "vertical", "x_mm": 30, "label": "" }
+      ],
+      "notes": "string"
+    }
+  ]
+}
+
+Rules:
+- shape: "rectangle" or "polygon"
+- For "polygon": provide points array [{"x":0,"y":0}, ...] starting from top-left, clockwise, in mm
+- For "rectangle": provide width_mm and height_mm; set points to null
+- grain_direction: "horizontal", "vertical", or "any"
+- fold_lines axis: "vertical" (line runs top-to-bottom) or "horizontal" (line runs left-to-right)
+- stitch_lines type: "perimeter" (inset from all edges), "horizontal" (fixed y), or "vertical" (fixed x)
+- corner_radius_mm: 0 if sharp corners
+- All measurements in millimeters
+- Return ONLY the raw JSON`;
+}
+
+async function generate() {
+  const apiKey = (document.getElementById('apiKeyInput').value || prefs.apiKey || '').trim();
+  const desc   = document.getElementById('descInput').value.trim();
+  const dims   = document.getElementById('dimsInput').value.trim();
+
+  setError('');
+
+  if (!apiKey) { setError('Please enter your Anthropic API key at the top of the page.'); return; }
+  if (!desc)   { setError('Please describe the item you want to make.'); return; }
+
+  setLoading(true, 'Sending to Claude…');
+  document.getElementById('outputArea').style.display = 'none';
+  document.getElementById('generateBtn').disabled = true;
+
+  try {
+    const userContent = [];
+
+    if (uploadedFile) {
+      const b64 = await fileToBase64(uploadedFile);
+      const mt  = uploadedFile.type || 'image/jpeg';
+      userContent.push({ type: 'image', source: { type: 'base64', media_type: mt, data: b64 } });
+    }
+
+    userContent.push({ type: 'text', text: buildUserMessage(desc, dims, !!uploadedFile) });
+
+    setLoading(true, 'Claude is drafting your pattern…');
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-ipc': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-8',
+        max_tokens: 8192,
+        system: buildSystemPrompt(),
+        messages: [{ role: 'user', content: userContent }],
+      }),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `API error ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const raw  = data.content?.[0]?.text || '';
+
+    setLoading(true, 'Parsing pattern…');
+
+    let pattern;
+    try {
+      // Strip any accidental markdown fences
+      const cleaned = raw.replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'').trim();
+      pattern = JSON.parse(cleaned);
+    } catch (e) {
+      throw new Error(`Claude returned invalid JSON.\n\nRaw response:\n${raw.slice(0,500)}`);
+    }
+
+    lastPattern = pattern;
+    renderOutput(pattern);
+
+    prefs.apiKey = apiKey;
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    updateApiDot();
+
+  } catch (e) {
+    setError(e.message || String(e));
+  } finally {
+    setLoading(false);
+    document.getElementById('generateBtn').disabled = false;
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// Render output
+// ─────────────────────────────────────────────────────────
+function renderOutput(p) {
+  // Overview
+  const ov = document.getElementById('overviewCard');
+  ov.innerHTML = `
+    <h2>${esc(p.item_name || 'Pattern')}</h2>
+    <p class="ov-desc">${esc(p.overview || '')}</p>
+    <div class="meta-row">
+      <div class="meta-item"><label>Leather</label><div class="val">${esc(p.leather_weight_recommendation || '—')}</div></div>
+      <div class="meta-item"><label>Seam Allowance</label><div class="val">${p.seam_allowance_mm || prefs.seamAllowance}mm</div></div>
+      <div class="meta-item"><label>Stitch Spacing</label><div class="val">${p.stitch_spacing_mm || prefs.chiselSpacing}mm</div></div>
+      <div class="meta-item"><label>Thread</label><div class="val">${esc(p.thread_recommendation || '—')}</div></div>
+      <div class="meta-item"><label>Pieces</label><div class="val">${(p.pieces||[]).length} pattern pieces</div></div>
+    </div>
+    ${p.cut_order?.length ? `
+    <div class="cut-order-row">
+      <label>Cut order</label>
+      <ul class="cut-steps">
+        ${p.cut_order.map((s,i) => `<li data-n="${i+1}">${esc(s)}</li>`).join('')}
+      </ul>
+    </div>` : ''}
+    ${p.general_notes ? `<div class="output-notes">${esc(p.general_notes)}</div>` : ''}
+  `;
+
+  // Pieces
+  document.getElementById('piecesTitle').textContent = `Pattern Pieces (${(p.pieces||[]).length})`;
+  const grid = document.getElementById('piecesGrid');
+  grid.innerHTML = '';
+
+  const sa = p.seam_allowance_mm || prefs.seamAllowance;
+
+  (p.pieces || []).forEach(piece => {
+    const { svgEl, widthMm, heightMm } = buildPieceSVG(piece, sa, true);
+    const card = document.createElement('div');
+    card.className = 'piece-card';
+
+    const dimStr = piece.shape === 'rectangle'
+      ? `${piece.width_mm}mm × ${piece.height_mm}mm`
+      : `custom polygon`;
+
+    card.innerHTML = `
+      <div class="piece-card-head">
+        <h4>${esc(piece.name)}</h4>
+        <span class="qty-badge">× ${piece.quantity || 1}</span>
+      </div>
+      <div class="piece-preview" id="preview_${piece.id}"></div>
+      <div class="piece-body">
+        <div class="piece-dims">${dimStr}</div>
+        <div class="piece-grain">Grain: ${piece.grain_direction || 'any'}</div>
+        ${piece.notes ? `<div class="piece-note">${esc(piece.notes)}</div>` : ''}
+      </div>
+      <div class="piece-actions">
+        <button class="btn-sm" onclick="downloadPieceSVG('${piece.id}')">↓ SVG</button>
+      </div>
+    `;
+    grid.appendChild(card);
+    document.getElementById(`preview_${piece.id}`).appendChild(svgEl);
+  });
+
+  document.getElementById('outputArea').style.display = 'block';
+}
+
+// ─────────────────────────────────────────────────────────
+// SVG generation
+// ─────────────────────────────────────────────────────────
+const PAD = 18;      // mm padding around each piece
+const FONT = 'Georgia, "Times New Roman", serif';
+
+// Colors (dark theme — used in SVG)
+const C = {
+  bg:     '#111008',
+  cut:    '#d8c5a0',
+  seam:   '#5a8a50',
+  stitch: '#c4852a',
+  fold:   '#4a7ab5',
+  grain:  '#6a4a28',
+  text:   '#c8b890',
+  textDim:'#7a5a38',
+};
+
+function buildPieceSVG(piece, seamAllowanceMm, forPreview) {
+  const sa = seamAllowanceMm;
+  let W, H, shapePath, shapePoints;
+
+  if (piece.shape === 'rectangle' || !piece.shape) {
+    W = piece.width_mm || 100;
+    H = piece.height_mm || 100;
+    const r = piece.corner_radius_mm || 0;
+    shapePath = rectPath(PAD, PAD, W, H, r);
+    shapePoints = null;
+  } else if (piece.shape === 'polygon' && piece.points?.length) {
+    const xs = piece.points.map(p => p.x);
+    const ys = piece.points.map(p => p.y);
+    const minX = Math.min(...xs), minY = Math.min(...ys);
+    W = Math.max(...xs) - minX;
+    H = Math.max(...ys) - minY;
+    shapePoints = piece.points.map(p => ({ x: p.x - minX + PAD, y: p.y - minY + PAD }));
+    shapePath = 'M ' + shapePoints.map(p => `${p.x},${p.y}`).join(' L ') + ' Z';
+  } else {
+    W = piece.width_mm || 100;
+    H = piece.height_mm || 100;
+    shapePath = rectPath(PAD, PAD, W, H, 0);
+  }
+
+  const svgW = W + PAD * 2;
+  const svgH = H + PAD * 2;
+
+  let body = '';
+
+  // Background
+  body += `<rect width="${svgW}" height="${svgH}" fill="${C.bg}"/>`;
+
+  // Subtle grid
+  body += subtleGrid(svgW, svgH, 10);
+
+  // Seam allowance inset (dashed green)
+  if (sa > 0 && (piece.shape === 'rectangle' || !piece.shape)) {
+    const r = Math.max(0, (piece.corner_radius_mm || 0) - sa * 0.5);
+    body += `<path d="${rectPath(PAD+sa, PAD+sa, W-sa*2, H-sa*2, r)}"
+              fill="none" stroke="${C.seam}" stroke-width="0.6"
+              stroke-dasharray="4 3" opacity="0.8"/>`;
+  }
+
+  // Stitch lines
+  (piece.stitch_lines || []).forEach(sl => {
+    if (sl.type === 'perimeter') {
+      const off = sl.offset_mm || sa;
+      if (piece.shape === 'rectangle' || !piece.shape) {
+        const r = Math.max(0, (piece.corner_radius_mm || 0) - off * 0.5);
+        body += `<path d="${rectPath(PAD+off, PAD+off, W-off*2, H-off*2, r)}"
+                  fill="none" stroke="${C.stitch}" stroke-width="0.6"
+                  stroke-dasharray="2.5 2" opacity="0.9"/>`;
+      }
+    } else if (sl.type === 'horizontal') {
+      const y = PAD + (sl.y_mm || 0);
+      if (y > PAD && y < PAD + H) {
+        body += `<line x1="${PAD}" y1="${y}" x2="${PAD+W}" y2="${y}"
+                  stroke="${C.stitch}" stroke-width="0.55" stroke-dasharray="2.5 2" opacity="0.9"/>`;
+        if (sl.label) {
+          body += `<text x="${PAD+3}" y="${y-2}" font-size="5" fill="${C.textDim}" font-family="${FONT}">${esc(sl.label)}</text>`;
+        }
+      }
+    } else if (sl.type === 'vertical') {
+      const x = PAD + (sl.x_mm || 0);
+      if (x > PAD && x < PAD + W) {
+        body += `<line x1="${x}" y1="${PAD}" x2="${x}" y2="${PAD+H}"
+                  stroke="${C.stitch}" stroke-width="0.55" stroke-dasharray="2.5 2" opacity="0.9"/>`;
+        if (sl.label) {
+          body += `<text x="${x+2}" y="${PAD+10}" font-size="5" fill="${C.textDim}" font-family="${FONT}">${esc(sl.label)}</text>`;
+        }
+      }
+    }
+  });
+
+  // Fold lines (dash-dot blue)
+  (piece.fold_lines || []).forEach(fl => {
+    if (fl.axis === 'vertical') {
+      const x = PAD + fl.position_mm;
+      body += `<line x1="${x}" y1="${PAD}" x2="${x}" y2="${PAD+H}"
+                stroke="${C.fold}" stroke-width="0.8"
+                stroke-dasharray="7 3 1 3" opacity="0.9"/>`;
+      if (fl.label) {
+        body += `<text x="${x+2}" y="${PAD+8}" font-size="5.5" fill="${C.fold}" font-family="${FONT}" opacity="0.8">${esc(fl.label)}</text>`;
+      }
+    } else if (fl.axis === 'horizontal') {
+      const y = PAD + fl.position_mm;
+      body += `<line x1="${PAD}" y1="${y}" x2="${PAD+W}" y2="${y}"
+                stroke="${C.fold}" stroke-width="0.8"
+                stroke-dasharray="7 3 1 3" opacity="0.9"/>`;
+      if (fl.label) {
+        body += `<text x="${PAD+3}" y="${y-2}" font-size="5.5" fill="${C.fold}" font-family="${FONT}" opacity="0.8">${esc(fl.label)}</text>`;
+      }
+    }
+  });
+
+  // Cut line (on top of everything)
+  body += `<path d="${shapePath}" fill="none" stroke="${C.cut}" stroke-width="0.9"/>`;
+
+  // Grain direction arrow
+  body += grainArrow(PAD, W, H, piece.grain_direction);
+
+  // Piece label
+  body += `<text x="${PAD}" y="${PAD - 6}" font-size="7" font-weight="bold"
+              fill="${C.text}" font-family="${FONT}">${esc(piece.name)}</text>`;
+
+  // Dimensions label
+  if (piece.shape === 'rectangle' || !piece.shape) {
+    body += `<text x="${PAD}" y="${svgH - 4}" font-size="5.5"
+                fill="${C.textDim}" font-family="${FONT}">${W}mm × ${H}mm${piece.quantity > 1 ? ` (cut ${piece.quantity})` : ''}</text>`;
+  }
+
+  // Dimension tick marks on sides
+  body += dimTicks(PAD, W, H, C.textDim);
+
+  const svgStr = `<svg xmlns="http://www.w3.org/2000/svg"
+    width="${svgW}mm" height="${svgH}mm"
+    viewBox="0 0 ${svgW} ${svgH}">
+  ${body}
+</svg>`;
+
+  // For preview: create a DOM SVG element with a smaller viewBox scale
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(svgStr, 'image/svg+xml');
+  const svgEl = doc.documentElement;
+
+  if (forPreview) {
+    // Keep viewBox but let CSS constrain it
+    svgEl.removeAttribute('width');
+    svgEl.removeAttribute('height');
+    svgEl.setAttribute('style', 'width:100%;height:auto;max-height:200px');
+  }
+
+  return { svgEl, svgStr, widthMm: svgW, heightMm: svgH };
+}
+
+function rectPath(x, y, w, h, r) {
+  if (!r) return `M${x},${y} h${w} v${h} h${-w} Z`;
+  return `M${x+r},${y} h${w-2*r} a${r},${r} 0 0 1 ${r},${r}
+    v${h-2*r} a${r},${r} 0 0 1 ${-r},${r}
+    h${-(w-2*r)} a${r},${r} 0 0 1 ${-r},${-r}
+    v${-(h-2*r)} a${r},${r} 0 0 1 ${r},${-r} Z`;
+}
+
+function subtleGrid(W, H, step) {
+  let d = '';
+  for (let x = step; x < W; x += step) d += `M${x},0 V${H}`;
+  for (let y = step; y < H; y += step) d += `M0,${y} H${W}`;
+  return `<path d="${d}" stroke="#302010" stroke-width="0.3" opacity="0.5"/>`;
+}
+
+function grainArrow(pad, W, H, dir) {
+  if (!dir || dir === 'any') return '';
+  const cx = pad + W / 2;
+  const cy = pad + H / 2;
+  const len = Math.min(W, H) * 0.28;
+  const hw = 3, hl = 4; // arrowhead width, length
+
+  if (dir === 'horizontal') {
+    const x1 = cx - len, x2 = cx + len;
+    return `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}"
+              stroke="${C.grain}" stroke-width="0.9" opacity="0.7"/>
+            <polygon points="${x2},${cy} ${x2-hl},${cy-hw} ${x2-hl},${cy+hw}"
+              fill="${C.grain}" opacity="0.7"/>
+            <polygon points="${x1},${cy} ${x1+hl},${cy-hw} ${x1+hl},${cy+hw}"
+              fill="${C.grain}" opacity="0.7"/>`;
+  } else {
+    const y1 = cy - len, y2 = cy + len;
+    return `<line x1="${cx}" y1="${y1}" x2="${cx}" y2="${y2}"
+              stroke="${C.grain}" stroke-width="0.9" opacity="0.7"/>
+            <polygon points="${cx},${y2} ${cx-hw},${y2-hl} ${cx+hw},${y2-hl}"
+              fill="${C.grain}" opacity="0.7"/>
+            <polygon points="${cx},${y1} ${cx-hw},${y1+hl} ${cx+hw},${y1+hl}"
+              fill="${C.grain}" opacity="0.7"/>`;
+  }
+}
+
+function dimTicks(pad, W, H, color) {
+  // Small tick+measurement on the right and bottom edges
+  const midY = pad + H / 2;
+  const midX = pad + W / 2;
+  const tickLen = 3;
+  return `
+    <line x1="${pad+W}" y1="${midY-tickLen}" x2="${pad+W}" y2="${midY+tickLen}" stroke="${color}" stroke-width="0.5"/>
+    <text x="${pad+W+3}" y="${midY+2}" font-size="5" fill="${color}" font-family="${FONT}">${H}mm</text>
+    <line x1="${midX-tickLen}" y1="${pad+H}" x2="${midX+tickLen}" y2="${pad+H}" stroke="${color}" stroke-width="0.5"/>
+    <text x="${midX}" y="${pad+H+9}" font-size="5" fill="${color}" font-family="${FONT}" text-anchor="middle">${W}mm</text>
+  `;
+}
+
+// ─────────────────────────────────────────────────────────
+// Downloads
+// ─────────────────────────────────────────────────────────
+function downloadPieceSVG(pieceId) {
+  if (!lastPattern) return;
+  const piece = lastPattern.pieces.find(p => p.id === pieceId);
+  if (!piece) return;
+  const sa = lastPattern.seam_allowance_mm || prefs.seamAllowance;
+  const { svgStr } = buildPieceSVG(piece, sa, false);
+  triggerDownload(svgStr, `${slug(piece.name)}.svg`, 'image/svg+xml');
+}
+
+function downloadFullSheet() {
+  if (!lastPattern) return;
+  const sa = lastPattern.seam_allowance_mm || prefs.seamAllowance;
+  const sheetSvg = buildFullSheet(lastPattern, sa);
+  triggerDownload(sheetSvg, `${slug(lastPattern.item_name)}-pattern.svg`, 'image/svg+xml');
+}
+
+function buildFullSheet(pattern, sa) {
+  const PIECE_GAP = 20;
+  const TITLE_H  = 50;
+  const MARGIN   = 20;
+
+  // Collect piece sizes
+  const pieces = (pattern.pieces || []).flatMap(piece => {
+    // Expand quantity
+    return Array.from({ length: piece.quantity || 1 }, () => piece);
+  });
+
+  let pieces_data = pieces.map(piece => {
+    const W = (piece.shape === 'rectangle' || !piece.shape) ? piece.width_mm : bboxWidth(piece.points);
+    const H = (piece.shape === 'rectangle' || !piece.shape) ? piece.height_mm : bboxHeight(piece.points);
+    return { piece, W: W + PAD*2, H: H + PAD*2 };
+  });
+
+  // Simple bin-pack: wrap rows at 800mm
+  const MAX_ROW = 800;
+  const rows = [];
+  let curRow = [], curW = 0, curH = 0;
+  pieces_data.forEach(pd => {
+    if (curW + pd.W + PIECE_GAP > MAX_ROW && curRow.length) {
+      rows.push({ items: curRow, rowH: curH });
+      curRow = [pd]; curW = pd.W; curH = pd.H;
+    } else {
+      curRow.push(pd); curW += pd.W + PIECE_GAP; curH = Math.max(curH, pd.H);
+    }
+  });
+  if (curRow.length) rows.push({ items: curRow, rowH: curH });
+
+  const totalW = Math.min(MAX_ROW, Math.max(...rows.map(r => r.items.reduce((s, p) => s + p.W + PIECE_GAP, 0)))) + MARGIN * 2;
+  const totalH = rows.reduce((s, r) => s + r.rowH + PIECE_GAP, TITLE_H + MARGIN) + MARGIN;
+
+  let body = '';
+  // Sheet background
+  body += `<rect width="${totalW}" height="${totalH}" fill="${C.bg}"/>`;
+  body += subtleGrid(totalW, totalH, 10);
+
+  // Title block
+  body += `<rect x="${MARGIN}" y="${MARGIN}" width="${totalW - MARGIN*2}" height="${TITLE_H - 8}"
+              fill="none" stroke="${C.cut}" stroke-width="0.5" opacity="0.4"/>`;
+  body += `<text x="${MARGIN + 10}" y="${MARGIN + 18}" font-size="14" font-weight="bold"
+              fill="${C.text}" font-family="${FONT}">${esc(pattern.item_name || 'Pattern')}</text>`;
+  body += `<text x="${MARGIN + 10}" y="${MARGIN + 32}" font-size="8"
+              fill="${C.textDim}" font-family="${FONT}">${esc(pattern.leather_weight_recommendation || '')} · SA: ${sa}mm · Stitch: ${pattern.stitch_spacing_mm || prefs.chiselSpacing}mm · Print at 100% — do not scale</text>`;
+  body += `<text x="${MARGIN + 10}" y="${MARGIN + 43}" font-size="7"
+              fill="${C.textDim}" font-family="${FONT}" opacity="0.6">${new Date().toLocaleDateString()} · Hamm Pattern Maker</text>`;
+
+  // Pieces
+  let curY = MARGIN + TITLE_H + PIECE_GAP;
+  rows.forEach(row => {
+    let curX = MARGIN;
+    row.items.forEach(({ piece, W, H }) => {
+      // Translate piece SVG content into the sheet
+      const sa2 = sa;
+      const pW = (piece.shape === 'rectangle' || !piece.shape) ? piece.width_mm : bboxWidth(piece.points);
+      const pH = (piece.shape === 'rectangle' || !piece.shape) ? piece.height_mm : bboxHeight(piece.points);
+
+      body += `<g transform="translate(${curX},${curY})">`;
+      // Background rect for this piece area
+      body += `<rect width="${W}" height="${H}" fill="none" stroke="${C.cut}" stroke-width="0.3" opacity="0.2"/>`;
+
+      // Re-render piece contents at sheet coords
+      const { svgStr } = buildPieceSVG(piece, sa, false);
+      // Extract body from svgStr
+      const innerMatch = svgStr.match(/<svg[^>]*>([\s\S]*)<\/svg>/);
+      if (innerMatch) body += innerMatch[1];
+
+      body += '</g>';
+      curX += W + PIECE_GAP;
+    });
+    curY += row.rowH + PIECE_GAP;
+  });
+
+  // Legend box at bottom
+  const legY = totalH - MARGIN - 20;
+  const legItems = [
+    { label: 'Cut line',      dash: '',        color: C.cut },
+    { label: 'Seam allowance',dash: '4 3',     color: C.seam },
+    { label: 'Stitch line',   dash: '2.5 2',   color: C.stitch },
+    { label: 'Fold line',     dash: '7 3 1 3', color: C.fold },
+    { label: 'Grain direction',dash: '',        color: C.grain },
+  ];
+  let legX = MARGIN + 10;
+  legItems.forEach(({ label, dash, color }) => {
+    body += `<line x1="${legX}" y1="${legY+6}" x2="${legX+22}" y2="${legY+6}"
+                stroke="${color}" stroke-width="1.2"
+                ${dash ? `stroke-dasharray="${dash}"` : ''} opacity="0.9"/>`;
+    body += `<text x="${legX+26}" y="${legY+9}" font-size="5.5" fill="${C.textDim}" font-family="${FONT}">${label}</text>`;
+    legX += 90;
+    if (legX > totalW - 100) legX = MARGIN + 10;
+  });
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+  width="${totalW}mm" height="${totalH}mm"
+  viewBox="0 0 ${totalW} ${totalH}">
+${body}
+</svg>`;
+}
+
+function bboxWidth(pts) {
+  const xs = pts.map(p => p.x);
+  return Math.max(...xs) - Math.min(...xs);
+}
+function bboxHeight(pts) {
+  const ys = pts.map(p => p.y);
+  return Math.max(...ys) - Math.min(...ys);
+}
+
+function triggerDownload(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+function slug(str) {
+  return (str || 'piece').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g,'');
+}
+
+function esc(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─────────────────────────────────────────────────────────
+// UI helpers
+// ─────────────────────────────────────────────────────────
+function setLoading(on, msg) {
+  const el = document.getElementById('loadingState');
+  el.classList.toggle('show', on);
+  if (msg) document.getElementById('loadingMsg').textContent = msg;
+}
+
+function setError(msg) {
+  const el = document.getElementById('errorBox');
+  el.textContent = msg;
+  el.classList.toggle('show', !!msg);
+}
+
+// ─────────────────────────────────────────────────────────
+// Boot
+// ─────────────────────────────────────────────────────────
+initPrefsUI();
+initFileUpload();
+</script>
+</body>
+</html>
